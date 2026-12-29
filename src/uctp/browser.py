@@ -1,11 +1,55 @@
-class BrowserRuntime:
-    """Minimal Playwright launcher; no website actions are enabled in this baseline."""
+from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
+from urllib.parse import urlparse
 
-    def open_browser(self, headless: bool = False):
-        try:
-            from playwright.sync_api import sync_playwright
-        except ImportError as exc:
-            raise RuntimeError("Install browser extras: pip install -e '.[browser]'") from exc
+
+class BrowserRuntime:
+    """Temporary, isolated Playwright browser runtime."""
+
+    def __init__(self, headless: bool = False, timeout_ms: int = 15000):
+        self.headless = headless
+        self.timeout_ms = timeout_ms
+
+    def open_browser(self) -> tuple[Playwright, Browser]:
         manager = sync_playwright().start()
-        browser = manager.chromium.launch(headless=headless)
-        return manager, browser
+
+        try:
+            browser = manager.chromium.launch(
+                headless=self.headless
+            )
+            return manager, browser
+        except Exception:
+            manager.stop()
+            raise
+
+    def new_context(self, browser: Browser) -> BrowserContext:
+        return browser.new_context(
+            accept_downloads=False,
+            viewport={"width": 1366, "height": 768},
+            locale="en-US"
+        )
+
+    def new_page(self, context: BrowserContext) -> Page:
+        page = context.new_page()
+        page.set_default_timeout(self.timeout_ms)
+        return page
+
+    def navigate(self, page: Page, url: str) -> None:
+        parsed = urlparse(url)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("Only valid HTTP/HTTPS URLs are allowed.")
+
+        page.goto(url, wait_until="domcontentloaded")
+
+    @staticmethod
+    def close(
+        manager: Playwright,
+        browser: Browser,
+        context: BrowserContext | None = None
+    ) -> None:
+        try:
+            if context is not None:
+                context.close()
+            browser.close()
+        finally:
+            manager.stop()

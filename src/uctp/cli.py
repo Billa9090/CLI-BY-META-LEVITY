@@ -39,17 +39,21 @@ def main() -> None:
         print("VALID: UCTP v1 request")
 
     elif args.command == "browser-check":
-        manager, browser = BrowserRuntime().open_browser()
+        runtime = BrowserRuntime()
+        manager, browser = runtime.open_browser()
+        context = None
 
         try:
-            page = browser.new_page()
-            page.goto(args.url, wait_until="domcontentloaded")
+            context = runtime.new_context(browser)
+            page = runtime.new_page(context)
+            runtime.navigate(page, args.url)
+
             print("BROWSER: CONNECTED")
             print("URL:", page.url)
             print("TITLE:", page.title())
+
         finally:
-            browser.close()
-            manager.stop()
+            runtime.close(manager, browser, context)
 
 
 if __name__ == "__main__":
