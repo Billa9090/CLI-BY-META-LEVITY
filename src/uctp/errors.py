@@ -1,10 +1,10 @@
 class UCTPError(Exception):
-    """Base error for UCTP validation and policy failures."""
+    """Base exception for UCTP."""
 
 
 class ContractError(UCTPError):
-    pass
+    """Raised when a UCTP request is invalid."""
 
 
 class PolicyError(UCTPError):
-    pass
+    """Raised when an execution policy is violated."""
