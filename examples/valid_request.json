@@ -1,0 +1,11 @@
+{
+  "protocol_version": "1.0",
+  "task_id": "demo-task-001",
+  "request": {"intent": "open the demo website"},
+  "target": {"url": "https://example.com"},
+  "session_ref": {},
+  "constraints": {},
+  "permission_context": {"requires_approval": true},
+  "approval_context": {"approved": false},
+  "metadata": {"source": "local-cli"}
+}
