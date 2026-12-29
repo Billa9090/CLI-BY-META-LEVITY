@@ -20,7 +20,18 @@ class BrowserRuntime:
         except Exception:
             manager.stop()
             raise
+    def connect_over_cdp(
+            self,
+            endpoint_url: str = "http://127.0.0.1:9222"
+        ) -> tuple[Playwright, Browser]:
+            manager = sync_playwright().start()
 
+            try:
+                browser = manager.chromium.connect_over_cdp(endpoint_url)
+                return manager, browser
+            except Exception:
+                manager.stop()
+                raise
     def new_context(self, browser: Browser) -> BrowserContext:
         return browser.new_context(
             accept_downloads=False,
