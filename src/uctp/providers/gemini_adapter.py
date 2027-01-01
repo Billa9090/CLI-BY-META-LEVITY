@@ -29,4 +29,5 @@ class GeminiProviderAdapter(ProviderAdapter):
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
         data = json.loads(resp.text)
-        return NormalizedPlan(provider="gemini", steps=data.get("steps", []), raw_summary=resp.text[:200])
+        steps = data if isinstance(data, list) else data.get("steps", [])
+        return NormalizedPlan(provider="gemini", steps=steps, raw_summary=resp.text[:200])
