@@ -1,0 +1,75 @@
+"""Local web interface: task box, URL, provider, Run, result and snapshot."""
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+PAGE = """<!doctype html><html><head><meta charset=utf-8>
+<title>CLI By Meta Levity</title></head><body style="font-family:sans-serif;max-width:760px;margin:40px auto">
+<h1>CLI By Meta Levity</h1>
+<p>Task likho, URL do, provider chuno, Run dabao.</p>
+<textarea id=task rows=3 style="width:100%">Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else.</textarea><br><br>
+<input id=url style="width:100%" value="https://www.wikipedia.org"><br><br>
+<select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
+<button onclick=run()>Run</button>
+<pre id=out></pre><img id=snap style="max-width:100%">
+<script>
+async function run(){
+ out.textContent='Chal raha hai...'; snap.removeAttribute('src');
+ const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({task:task.value,url:url.value,provider:provider.value})});
+ const d=await r.json(); out.textContent=JSON.stringify(d,null,2);
+ const s=(d.results||[]).find(x=>x.data&&x.data.snapshot_path);
+ if(s) snap.src='/'+s.data.snapshot_path.replaceAll('\\\\','/');
+}
+</script></body></html>"""
+
+
+def run_task(task, url, provider_name):
+    from .orchestrator import TaskOrchestrator
+    from .providers.gemini_adapter import GeminiProviderAdapter
+    from .providers.mock_adapter import MockProviderAdapter
+    from .providers.openai_adapter import OpenAIProviderAdapter
+
+    providers = {"mock": MockProviderAdapter, "gemini": GeminiProviderAdapter, "openai": OpenAIProviderAdapter}
+    orch = TaskOrchestrator(provider=providers[provider_name](), headless=True)
+    return orch.run(request_text=task, target_url=url)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/":
+            body = PAGE.encode()
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        elif path.startswith("/snapshots/"):
+            f = Path(path.lstrip("/"))
+            if f.exists() and f.suffix == ".png":
+                body = f.read_bytes()
+                self.send_response(200); self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+            else:
+                self.send_response(404); self.end_headers()
+        else:
+            self.send_response(404); self.end_headers()
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/run":
+            self.send_response(404); self.end_headers(); return
+        data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        try:
+            result = run_task(data.get("task", ""), data.get("url", ""), data.get("provider", "mock"))
+        except Exception as exc:
+            result = {"status": "failed", "error": str(exc)}
+        body = json.dumps(result).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def serve(port=8765):
+    print(f"Web interface: http://127.0.0.1:{port}")
+    HTTPServer(("127.0.0.1", port), Handler).serve_forever()

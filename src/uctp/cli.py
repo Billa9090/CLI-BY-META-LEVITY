@@ -41,6 +41,9 @@ def main() -> None:
     approve_cmd.add_argument("--url", required=True, help="Target URL")
     approve_cmd.add_argument("--provider", default="mock", choices=["mock", "gemini", "openai"])
 
+    serve_cmd = sub.add_parser("serve", help="Start local web interface")
+    serve_cmd.add_argument("--port", type=int, default=8765)
+
     args = parser.parse_args()
 
     if args.command == "validate":
@@ -101,6 +104,11 @@ def main() -> None:
             approved=True,
         )
         print(json.dumps(result, indent=2))
+
+    elif args.command == "serve":
+        from .web import serve
+
+        serve(port=args.port)
 
 
 if __name__ == "__main__":
