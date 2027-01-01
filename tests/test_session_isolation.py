@@ -20,8 +20,8 @@ def test_browser_contexts_do_not_share_storage():
         ctx_b = runtime.new_context(browser)
         page_a = runtime.new_page(ctx_a)
         page_b = runtime.new_page(ctx_b)
-        page_a.set_content("<html><title>A</title></html>")
-        page_b.set_content("<html><title>B</title></html>")
+        runtime.navigate(page_a, "https://example.com")
+        runtime.navigate(page_b, "https://example.com")
         page_a.evaluate("localStorage.setItem('secret', 'a-only')")
         assert page_a.evaluate("localStorage.getItem('secret')") == "a-only"
         assert page_b.evaluate("localStorage.getItem('secret')") is None
