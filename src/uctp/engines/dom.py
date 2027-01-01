@@ -43,12 +43,29 @@ class DOMExecutionEngine:
             return ActionResult(action="select", success=True, verified=True, detail=f"Selected {value} in {selector}")
 
         if action == "snapshot":
+            heading = ""
+            try:
+                heading = page.locator("h1").first.inner_text(timeout=2000).strip()
+            except Exception:
+                heading = ""
+            from pathlib import Path
+            import time
+
+            snap_dir = Path("snapshots")
+            snap_dir.mkdir(exist_ok=True)
+            snap_path = snap_dir / f"snapshot-{int(time.time())}.png"
+            page.screenshot(path=str(snap_path))
             return ActionResult(
                 action="snapshot",
                 success=True,
                 verified=True,
                 detail="Captured page snapshot",
-                data={"title": page.title(), "url": page.url},
+                data={
+                    "title": page.title(),
+                    "url": page.url,
+                    "heading": heading,
+                    "snapshot_path": str(snap_path),
+                },
             )
 
         return ActionResult(action=action, success=False, verified=False, detail=f"Unsupported DOM action: {action}")

@@ -1,6 +1,17 @@
-# CLI By Meta Levity — Phase 1 baseline
+# CLI By Meta Levity
 
-Windows-first, local Python CLI foundation. The CLI runs on your PC. A live demo website (for example, hosted on Render) is only a test target.
+Windows-first, local Python CLI browser automation engine. The CLI runs on your PC. A live demo website (for example, hosted on Render) is only a test target.
+
+## What works now
+
+- `uctp validate <file>` — validate a UCTP v1 JSON request
+- `uctp browser-check [--url URL]` — check Chromium browser connection
+- `uctp run "<task>" --url URL --provider mock|gemini|openai` — run a task through a provider adapter
+- `uctp approve <task_id> --task "<task>" --url URL --provider ...` — approve and resume a paused task
+- DOM engine actions: navigate, click, fill, select, snapshot
+- Snapshot returns page title, URL, first heading (h1) and the saved snapshot file path (`snapshots/snapshot-<time>.png`)
+- Provider adapters: mock, Gemini, OpenAI — the core stays model-independent
+- Permission/policy checks, sessions, SQLite storage, approval gate
 
 ## Setup (PowerShell)
 
@@ -14,4 +25,8 @@ pytest
 uctp validate examples/valid_request.json
 ```
 
-This baseline validates UCTP requests, defines provider-neutral adapter interfaces, checks approval context, and provides SQLite metadata storage. It does not yet perform website actions or reuse persistent browser sessions.
+## Example
+
+```powershell
+uctp run "Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else." --url https://www.wikipedia.org --provider gemini
+```
