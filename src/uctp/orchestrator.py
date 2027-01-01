@@ -1,19 +1,87 @@
+import json
+import sqlite3
+from pathlib import Path
 from typing import Any, Dict, List
 from uctp.browser import BrowserRuntime
 from uctp.engines.dom import ActionResult, DOMExecutionEngine
 from uctp.providers.base import ProviderAdapter
 
+CONSEQUENTIAL_ACTIONS = {"submit", "payment", "upload", "delete", "publish"}
+
+
+class CheckpointStore:
+    """Minimal SQLite checkpoint store for non-secret task state (Gate 4)."""
+
+    def __init__(self, db_path: Path | str = "uctp_checkpoints.db"):
+        self.db_path = str(db_path)
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS checkpoints (task_id TEXT PRIMARY KEY, status TEXT, data TEXT)"
+            )
+
+    def save(self, task_id: str, status: str, results: List[Dict[str, Any]]) -> None:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO checkpoints (task_id, status, data) VALUES (?, ?, ?)",
+                (task_id, status, json.dumps(results)),
+            )
+
+    def load(self, task_id: str) -> Dict[str, Any] | None:
+        with sqlite3.connect(self.db_path) as conn:
+            row = conn.execute(
+                "SELECT status, data FROM checkpoints WHERE task_id = ?", (task_id,)
+            ).fetchone()
+        if not row:
+            return None
+        return {"task_id": task_id, "status": row[0], "results": json.loads(row[1])}
+
 
 class TaskOrchestrator:
-    """In-process orchestrator connecting ProviderAdapter, BrowserRuntime, and DOMExecutionEngine."""
+    """In-process orchestrator with Policy Approval Gate and SQLite Checkpoints."""
 
-    def __init__(self, provider: ProviderAdapter, headless: bool = True):
+    def __init__(
+        self,
+        provider: ProviderAdapter,
+        headless: bool = True,
+        checkpoint_store: CheckpointStore | None = None,
+    ):
         self.provider = provider
         self.runtime = BrowserRuntime(headless=headless)
         self.dom_engine = DOMExecutionEngine()
+        self.checkpoints = checkpoint_store or CheckpointStore()
 
-    def run(self, request_text: str, target_url: str) -> Dict[str, Any]:
+    def check_approval_gate(self, step: Dict[str, Any], approved: bool) -> Dict[str, Any] | None:
+        action = step.get("action", "").lower()
+        if (action in CONSEQUENTIAL_ACTIONS or step.get("requires_approval")) and not approved:
+            return {
+                "action": action,
+                "target": step.get("selector") or step.get("url") or "unknown",
+                "reason": "Consequential action requires explicit owner approval.",
+            }
+        return None
+
+    def run(
+        self,
+        request_text: str,
+        target_url: str,
+        task_id: str = "default-task",
+        approved: bool = False,
+    ) -> Dict[str, Any]:
         plan = self.provider.plan_task(request_text=request_text, target_url=target_url)
+
+        for step in plan.steps:
+            gate = self.check_approval_gate(step, approved=approved)
+            if gate is not None:
+                self.checkpoints.save(task_id, "needs_approval", [])
+                return {
+                    "status": "needs_approval",
+                    "task_id": task_id,
+                    "provider": plan.provider,
+                    "approval_request": gate,
+                    "steps_executed": 0,
+                    "results": [],
+                }
+
         manager, browser = self.runtime.open_browser()
         context = None
         results: List[ActionResult] = []
@@ -30,9 +98,13 @@ class TaskOrchestrator:
             self.runtime.close(manager, browser, context)
 
         all_ok = all(r.success and r.verified for r in results)
+        status = "succeeded" if all_ok else "failed"
+        serialized = [r.__dict__ for r in results]
+        self.checkpoints.save(task_id, status, serialized)
         return {
-            "status": "succeeded" if all_ok else "failed",
+            "status": status,
+            "task_id": task_id,
             "provider": plan.provider,
             "steps_executed": len(results),
-            "results": [r.__dict__ for r in results],
+            "results": serialized,
         }
