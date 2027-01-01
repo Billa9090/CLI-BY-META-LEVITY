@@ -16,12 +16,17 @@ class GeminiProviderAdapter(ProviderAdapter):
 
     def plan_task(self, request_text: str, target_url: str, context: Dict[str, Any] | None = None) -> NormalizedPlan:
         from google import genai
+        from google.genai import types
 
         client = genai.Client(api_key=self.api_key)
         prompt = (
             f"Return JSON with key 'steps' (list of {{action, selector, value, url}}) for task: {request_text} "
             f"on target URL: {target_url}. Allowed actions: navigate, click, fill, select, snapshot."
         )
-        resp = client.models.generate_content(model=self.model, contents=prompt)
+        resp = client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
         data = json.loads(resp.text)
         return NormalizedPlan(provider="gemini", steps=data.get("steps", []), raw_summary=resp.text[:200])
