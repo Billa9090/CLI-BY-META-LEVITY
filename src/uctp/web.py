@@ -5,20 +5,40 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 PAGE = """<!doctype html><html><head><meta charset=utf-8>
-<title>CLI By Meta Levity</title></head><body style="font-family:sans-serif;max-width:760px;margin:40px auto">
+<title>CLI By Meta Levity</title></head>
+<body style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6">
 <h1>CLI By Meta Levity</h1>
 <p>Task likho, URL do, provider chuno, Run dabao.</p>
 <textarea id=task rows=3 style="width:100%">Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else.</textarea><br><br>
 <input id=url style="width:100%" value="https://www.wikipedia.org"><br><br>
 <select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
 <button onclick=run()>Run</button>
-<pre id=out></pre><img id=snap style="max-width:100%">
+<div id=out style="margin-top:24px"></div>
+<img id=snap style="max-width:100%;margin-top:16px;border:1px solid #ddd">
 <script>
+function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;')}
+function report(d){
+ let h='<h2>'+(d.status==='succeeded'?'Kaam ho gaya':'Kaam nahi hua')+'</h2>';
+ h+='<p><b>Provider:</b> '+esc(d.provider)+' &nbsp; <b>Step:</b> '+esc(d.steps_executed)+'</p>';
+ (d.results||[]).forEach((r,i)=>{
+  h+='<p>'+(i+1)+'. '+(r.success?'Ho gaya':'Nahi hua')+' — '+esc(r.action);
+  if(r.detail&&r.detail.length<120) h+='<br>'+esc(r.detail);
+  if(r.data){
+   if(r.data.title) h+='<br><b>Title:</b> '+esc(r.data.title);
+   if(r.data.heading) h+='<br><b>Heading:</b> '+esc(r.data.heading);
+   if(r.data.url) h+='<br><b>Page:</b> '+esc(r.data.url);
+   if(r.data.snapshot_path) h+='<br><b>Photo:</b> '+esc(r.data.snapshot_path);
+  }
+  h+='</p>';
+ });
+ if(d.error) h+='<p><b>Galti:</b> '+esc(d.error).slice(0,300)+'</p>';
+ return h;
+}
 async function run(){
- out.textContent='Chal raha hai...'; snap.removeAttribute('src');
+ out.innerHTML='<p>Chal raha hai...</p>'; snap.removeAttribute('src');
  const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({task:task.value,url:url.value,provider:provider.value})});
- const d=await r.json(); out.textContent=JSON.stringify(d,null,2);
+ const d=await r.json(); out.innerHTML=report(d);
  const s=(d.results||[]).find(x=>x.data&&x.data.snapshot_path);
  if(s) snap.src='/'+s.data.snapshot_path.replaceAll('\\\\','/');
 }
