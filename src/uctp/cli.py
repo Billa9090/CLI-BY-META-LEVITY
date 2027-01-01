@@ -35,6 +35,12 @@ def main() -> None:
     run_cmd.add_argument("--provider", default="mock", choices=["mock", "gemini", "openai"])
     run_cmd.add_argument("--headless", action="store_true", default=True)
 
+    approve_cmd = sub.add_parser("approve", help="Approve and resume a paused task")
+    approve_cmd.add_argument("task_id", help="Task ID to approve")
+    approve_cmd.add_argument("--task", required=True, help="Original task description")
+    approve_cmd.add_argument("--url", required=True, help="Target URL")
+    approve_cmd.add_argument("--provider", default="mock", choices=["mock", "gemini", "openai"])
+
     args = parser.parse_args()
 
     if args.command == "validate":
@@ -74,6 +80,26 @@ def main() -> None:
         }
         orchestrator = TaskOrchestrator(provider=providers[args.provider](), headless=args.headless)
         result = orchestrator.run(request_text=args.task, target_url=args.url)
+        print(json.dumps(result, indent=2))
+
+    elif args.command == "approve":
+        from .orchestrator import TaskOrchestrator
+        from .providers.gemini_adapter import GeminiProviderAdapter
+        from .providers.mock_adapter import MockProviderAdapter
+        from .providers.openai_adapter import OpenAIProviderAdapter
+
+        providers = {
+            "mock": MockProviderAdapter,
+            "gemini": GeminiProviderAdapter,
+            "openai": OpenAIProviderAdapter,
+        }
+        orchestrator = TaskOrchestrator(provider=providers[args.provider](), headless=True)
+        result = orchestrator.run(
+            request_text=args.task,
+            target_url=args.url,
+            task_id=args.task_id,
+            approved=True,
+        )
         print(json.dumps(result, indent=2))
 
 
