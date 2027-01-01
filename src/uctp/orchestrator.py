@@ -3,7 +3,10 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List
 from uctp.browser import BrowserRuntime
+from uctp.engines.accessibility import AccessibilityEngine
 from uctp.engines.dom import ActionResult, DOMExecutionEngine
+from uctp.engines.visual import VisualFallbackEngine
+from uctp.observability import AuditLogger
 from uctp.providers.base import ProviderAdapter
 
 CONSEQUENTIAL_ACTIONS = {"submit", "payment", "upload", "delete", "publish"}
@@ -44,11 +47,15 @@ class TaskOrchestrator:
         provider: ProviderAdapter,
         headless: bool = True,
         checkpoint_store: CheckpointStore | None = None,
+        audit_logger: AuditLogger | None = None,
     ):
         self.provider = provider
         self.runtime = BrowserRuntime(headless=headless)
         self.dom_engine = DOMExecutionEngine()
+        self.a11y_engine = AccessibilityEngine()
+        self.visual_engine = VisualFallbackEngine()
         self.checkpoints = checkpoint_store or CheckpointStore()
+        self.audit = audit_logger or AuditLogger()
 
     def check_approval_gate(self, step: Dict[str, Any], approved: bool) -> Dict[str, Any] | None:
         action = step.get("action", "").lower()
@@ -89,9 +96,14 @@ class TaskOrchestrator:
             context = self.runtime.new_context(browser)
             page = self.runtime.new_page(context)
             for step in plan.steps:
-                if step.get("action") == "navigate":
+                action = step.get("action", "")
+                if action == "navigate":
                     self.runtime.navigate(page, step["url"])
                     results.append(ActionResult(action="navigate", success=True, verified=True, detail=page.url))
+                elif action.startswith("a11y_"):
+                    results.append(self.a11y_engine.execute_step(page, step))
+                elif action == "screenshot":
+                    results.append(self.visual_engine.execute_step(page, step))
                 else:
                     results.append(self.dom_engine.execute_step(page, step))
         finally:
@@ -101,6 +113,7 @@ class TaskOrchestrator:
         status = "succeeded" if all_ok else "failed"
         serialized = [r.__dict__ for r in results]
         self.checkpoints.save(task_id, status, serialized)
+        self.audit.log_event("task_finished", task_id, {"status": status, "steps": len(results)})
         return {
             "status": status,
             "task_id": task_id,
