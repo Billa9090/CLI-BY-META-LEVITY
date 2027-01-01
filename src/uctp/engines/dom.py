@@ -43,6 +43,14 @@ class DOMExecutionEngine:
             return ActionResult(action="select", success=True, verified=True, detail=f"Selected {value} in {selector}")
 
         if action == "snapshot":
+            try:
+                page.wait_for_load_state("networkidle", timeout=5000)
+            except Exception:
+                pass
+            try:
+                page.wait_for_timeout(3000)
+            except Exception:
+                pass
             heading = ""
             try:
                 heading = page.locator("h1").first.inner_text(timeout=2000).strip()
