@@ -27,6 +27,7 @@ function report(d){
    if(r.data.title) h+='<br><b>Title:</b> '+esc(r.data.title);
    if(r.data.heading) h+='<br><b>Heading:</b> '+esc(r.data.heading);
    if(r.data.url) h+='<br><b>Page:</b> '+esc(r.data.url);
+   if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).replaceAll('\n','<br>');
    if(r.data.snapshot_path) h+='<br><b>Photo:</b> '+esc(r.data.snapshot_path);
   }
   h+='</p>';

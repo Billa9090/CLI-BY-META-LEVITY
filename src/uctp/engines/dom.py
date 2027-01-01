@@ -19,8 +19,33 @@ class DOMExecutionEngine:
         action = step.get("action", "")
         if action == "click":
             selector = step["selector"]
-            page.locator(selector).first.click()
+            locator = page.locator(selector).first
+            try:
+                locator.click(timeout=5000)
+            except Exception:
+                # Chhupa menu wala link: seedha click karo
+                locator.click(timeout=5000, force=True)
+            try:
+                page.wait_for_load_state("domcontentloaded", timeout=5000)
+            except Exception:
+                pass
             return ActionResult(action="click", success=True, verified=True, detail=f"Clicked {selector}")
+
+        if action in ("read", "read_text", "extract"):
+            selector = step.get("selector", "body")
+            try:
+                page.wait_for_load_state("networkidle", timeout=5000)
+            except Exception:
+                pass
+            text = page.locator(selector).first.inner_text(timeout=5000)
+            lines = [line.strip() for line in text.splitlines() if line.strip()]
+            return ActionResult(
+                action="read",
+                success=True,
+                verified=True,
+                detail="Page padh liya",
+                data={"text": "\n".join(lines[:80])},
+            )
 
         if action == "fill":
             selector = step["selector"]
