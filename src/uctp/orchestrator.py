@@ -86,6 +86,26 @@ class TaskOrchestrator:
             }
         return None
 
+    def resume(
+        self,
+        request_text: str,
+        target_url: str,
+        task_id: str = "default-task",
+        approved: bool = False,
+    ) -> Dict[str, Any]:
+        """Phase 5 resume: finished task returns saved result, unfinished runs again."""
+        saved = self.checkpoints.load(task_id)
+        if saved and saved.get("status") == "succeeded":
+            return {
+                "status": "succeeded",
+                "task_id": task_id,
+                "provider": self.provider.capabilities().name,
+                "steps_executed": len(saved.get("results", [])),
+                "results": saved.get("results", []),
+                "resumed": True,
+            }
+        return self.run(request_text, target_url, task_id=task_id, approved=approved)
+
     def run(
         self,
         request_text: str,
