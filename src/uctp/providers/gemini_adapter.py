@@ -1,0 +1,27 @@
+import json
+import os
+from typing import Any, Dict
+from uctp.providers.base import NormalizedPlan, ProviderAdapter, ProviderCapabilities
+
+
+class GeminiProviderAdapter(ProviderAdapter):
+    """Gemini provider adapter (lazy SDK import, Gate 7)."""
+
+    def __init__(self, api_key: str | None = None, model: str = "gemini-3.5-flash-lite"):
+        self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
+        self.model = model
+
+    def capabilities(self) -> ProviderCapabilities:
+        return ProviderCapabilities(name="gemini", supports_json=True, supports_vision=True, supports_tools=True)
+
+    def plan_task(self, request_text: str, target_url: str, context: Dict[str, Any] | None = None) -> NormalizedPlan:
+        from google import genai
+
+        client = genai.Client(api_key=self.api_key)
+        prompt = (
+            f"Return JSON with key 'steps' (list of {{action, selector, value, url}}) for task: {request_text} "
+            f"on target URL: {target_url}. Allowed actions: navigate, click, fill, select, snapshot."
+        )
+        resp = client.models.generate_content(model=self.model, contents=prompt)
+        data = json.loads(resp.text)
+        return NormalizedPlan(provider="gemini", steps=data.get("steps", []), raw_summary=resp.text[:200])

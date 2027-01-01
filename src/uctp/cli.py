@@ -29,6 +29,12 @@ def main() -> None:
         default="https://example.com"
     )
 
+    run_cmd = sub.add_parser("run", help="Run a task using a provider adapter")
+    run_cmd.add_argument("task", help="Task description")
+    run_cmd.add_argument("--url", required=True, help="Target URL")
+    run_cmd.add_argument("--provider", default="mock", choices=["mock", "gemini", "openai"])
+    run_cmd.add_argument("--headless", action="store_true", default=True)
+
     args = parser.parse_args()
 
     if args.command == "validate":
@@ -54,6 +60,21 @@ def main() -> None:
 
         finally:
             runtime.close(manager, browser, context)
+
+    elif args.command == "run":
+        from .orchestrator import TaskOrchestrator
+        from .providers.gemini_adapter import GeminiProviderAdapter
+        from .providers.mock_adapter import MockProviderAdapter
+        from .providers.openai_adapter import OpenAIProviderAdapter
+
+        providers = {
+            "mock": MockProviderAdapter,
+            "gemini": GeminiProviderAdapter,
+            "openai": OpenAIProviderAdapter,
+        }
+        orchestrator = TaskOrchestrator(provider=providers[args.provider](), headless=args.headless)
+        result = orchestrator.run(request_text=args.task, target_url=args.url)
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
