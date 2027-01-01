@@ -39,6 +39,33 @@ class BrowserRuntime:
             locale="en-US"
         )
 
+    def open_persistent_context(self, storage_dir) -> tuple[Playwright, BrowserContext]:
+        """Login session save rakhna: same folder dobara khule to login bana rahe."""
+        from pathlib import Path
+
+        path = Path(storage_dir)
+        path.mkdir(parents=True, exist_ok=True)
+        manager = sync_playwright().start()
+        try:
+            context = manager.chromium.launch_persistent_context(
+                user_data_dir=str(path),
+                headless=self.headless,
+                accept_downloads=False,
+                viewport={"width": 1366, "height": 768},
+                locale="en-US",
+            )
+            return manager, context
+        except Exception:
+            manager.stop()
+            raise
+
+    @staticmethod
+    def close_persistent(manager: Playwright, context: BrowserContext) -> None:
+        try:
+            context.close()
+        finally:
+            manager.stop()
+
     def new_page(self, context: BrowserContext) -> Page:
         page = context.new_page()
         page.set_default_timeout(self.timeout_ms)
