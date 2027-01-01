@@ -57,6 +57,25 @@ class TaskOrchestrator:
         self.checkpoints = checkpoint_store or CheckpointStore()
         self.audit = audit_logger or AuditLogger()
 
+    @staticmethod
+    def _execute_with_retry(engine: Any, page: Any, step: Dict[str, Any], attempts: int = 2) -> ActionResult:
+        """Phase 5 recovery: retry a failed step once before giving up."""
+        result: ActionResult | None = None
+        for _ in range(max(1, attempts)):
+            try:
+                result = engine.execute_step(page, step)
+            except Exception as exc:  # engine raised instead of returning failure
+                result = ActionResult(
+                    action=step.get("action", ""),
+                    success=False,
+                    verified=False,
+                    detail=f"Step error: {exc}",
+                )
+            if result.success and result.verified:
+                return result
+        assert result is not None
+        return result
+
     def check_approval_gate(self, step: Dict[str, Any], approved: bool) -> Dict[str, Any] | None:
         action = step.get("action", "").lower()
         if (action in CONSEQUENTIAL_ACTIONS or step.get("requires_approval")) and not approved:
@@ -101,11 +120,11 @@ class TaskOrchestrator:
                     self.runtime.navigate(page, step["url"])
                     results.append(ActionResult(action="navigate", success=True, verified=True, detail=page.url))
                 elif action.startswith("a11y_"):
-                    results.append(self.a11y_engine.execute_step(page, step))
+                    results.append(self._execute_with_retry(self.a11y_engine, page, step))
                 elif action == "screenshot":
-                    results.append(self.visual_engine.execute_step(page, step))
+                    results.append(self._execute_with_retry(self.visual_engine, page, step))
                 else:
-                    results.append(self.dom_engine.execute_step(page, step))
+                    results.append(self._execute_with_retry(self.dom_engine, page, step))
         finally:
             self.runtime.close(manager, browser, context)
 
