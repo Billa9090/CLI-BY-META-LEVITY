@@ -6,7 +6,7 @@ SENSITIVE_KEYS = ("password", "token", "secret", "api_key", "key")
 def _redact(obj: Any) -> Any:
     if isinstance(obj, dict):
         return {
-            k: ("***REDACTED***" if any(s in k.lower() for s in SENSITIVE_KEYS) else _redact(v))
+            k: ("[REDACTED]" if any(s in k.lower() for s in SENSITIVE_KEYS) else _redact(v))
             for k, v in obj.items()
         }
     if isinstance(obj, list):
@@ -46,7 +46,7 @@ class UCTPError(Exception):
 
 class ContractError(UCTPError):
     default_code = "INVALID_CONTRACT"
-    default_category = "contract"
+    default_category = "validation"
 
 
 class PolicyError(UCTPError):
