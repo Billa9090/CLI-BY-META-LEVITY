@@ -1,6 +1,5 @@
 from typing import Any, Dict, Iterable
 from urllib.parse import urlparse
-import httpx
 from uctp.engines.dom import ActionResult
 from uctp.errors import PolicyError
 
@@ -21,6 +20,7 @@ class AuthorizedAPIEngine:
         url = step["url"]
         method = step.get("method", "GET").upper()
         self._check_domain(url)
+        import httpx
 
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.request(method, url, json=step.get("json"), headers=step.get("headers"))
