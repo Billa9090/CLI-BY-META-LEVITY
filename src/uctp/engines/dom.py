@@ -119,6 +119,11 @@ class DOMExecutionEngine:
                 else:
                     raise
             actual = locator.input_value()
+            try:
+                locator.press("Enter", timeout=3000)
+                page.wait_for_timeout(3000)
+            except Exception:
+                pass
             verified = actual == value
             return ActionResult(
                 action="fill",
