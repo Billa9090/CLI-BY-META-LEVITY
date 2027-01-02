@@ -11,7 +11,7 @@ PAGE = """<!doctype html><html><head><meta charset=utf-8>
 header{padding:14px 20px;background:#fff;border-bottom:1px solid #ddd}
 header h1{margin:0;font-size:22px}
 main{display:grid;grid-template-columns:320px 1fr 1fr;gap:16px;padding:16px;align-items:start}
-section{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;min-height:200px}
+section{overflow-wrap:anywhere;word-break:break-word;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;min-height:200px}
 section h2{margin-top:0;font-size:17px}
 textarea,input,select{width:100%;margin:6px 0 14px;padding:8px}
 button{width:100%;padding:10px;font-size:16px;cursor:pointer}
@@ -40,10 +40,10 @@ function report(d){
   h+='<p>'+(i+1)+'. '+(r.success?'Ho gaya':'Nahi hua')+' — '+esc(r.action);
   if(r.detail&&r.detail.length<120) h+='<br>'+esc(r.detail);
   if(r.data){
-   if(r.data.title) h+='<br><b>Title:</b> '+esc(r.data.title);
+   if(r.data.title) h+='<br><b>Title:</b> '+esc(String(r.data.title).slice(0,120));
    if(r.data.heading) h+='<br><b>Heading:</b> '+esc(r.data.heading);
-   if(r.data.url) h+='<br><b>Page:</b> '+esc(r.data.url);
-   if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).split(String.fromCharCode(10)).join('<br>');
+   if(r.data.url) h+='<br><b>Page:</b> '+esc(String(r.data.url).slice(0,120));
+   if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).split(String.fromCharCode(10)).filter(x=>x.length<200).slice(0,30).join('<br>');
    if(r.data.snapshot_path) h+='<br><b>Photo:</b> '+esc(r.data.snapshot_path);
   }
   h+='</p>';
