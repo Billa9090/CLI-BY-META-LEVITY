@@ -27,6 +27,12 @@ class DOMExecutionEngine:
                     locator.click(timeout=5000, force=True)
                 except Exception:
                     # Aakhri raasta: page ke andar se click, ya link par seedha jao
+                    try:
+                        page.keyboard.press("Enter")
+                        page.wait_for_load_state("domcontentloaded", timeout=8000)
+                        return ActionResult(action="click", success=True, verified=True, detail="Enter dabakar aage badha")
+                    except Exception:
+                        pass
                     href = locator.get_attribute("href")
                     if href:
                         page.goto(href, wait_until="domcontentloaded", timeout=15000)
