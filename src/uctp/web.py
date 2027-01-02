@@ -42,7 +42,7 @@ async function run(){
   body:JSON.stringify({task:task.value,url:url.value,provider:provider.value})});
  const d=await r.json(); out.innerHTML=report(d);
  const s=(d.results||[]).find(x=>x.data&&x.data.snapshot_path);
- if(s) snap.src='/'+s.data.snapshot_path.split('\\').join('/');
+ if(s) snap.src='/'+s.data.snapshot_path.split(String.fromCharCode(92)).join('/');
 }
 </script></body></html>"""
 
