@@ -45,12 +45,13 @@ class TaskOrchestrator:
     def __init__(
         self,
         provider: ProviderAdapter,
-        headless: bool = True,
+        headless: bool = True, keep_open: bool = False,
         checkpoint_store: CheckpointStore | None = None,
         audit_logger: AuditLogger | None = None,
     ):
         self.provider = provider
         self.runtime = BrowserRuntime(headless=headless)
+        self.keep_open = keep_open
         self.dom_engine = DOMExecutionEngine()
         self.a11y_engine = AccessibilityEngine()
         self.visual_engine = VisualFallbackEngine()
@@ -160,7 +161,12 @@ class TaskOrchestrator:
                         except Exception:
                             pass
         finally:
-            self.runtime.close(manager, browser, context)
+            if not self.keep_open:
+                self.runtime.close(manager, browser, context)
+            else:
+                # Window khuli rahegi, Kumar takeover kar sakta hai
+                import threading
+                threading.Thread(target=lambda: __import__("time").sleep(3600), daemon=True).start()
 
         all_ok = all(r.success and r.verified for r in results)
         status = "succeeded" if all_ok else "failed"

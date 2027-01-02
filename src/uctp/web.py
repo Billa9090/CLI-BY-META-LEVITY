@@ -27,7 +27,7 @@ img{max-width:100%;border:1px solid #ddd}
 <input id=url placeholder="https://... (optional)">
 <label>Provider</label>
 <select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
-<button onclick=run()>Run</button></section>
+<button onclick=run()>Run</button><p>Browser khula rahega. Tum usi window mein kaam kar sakte ho, fir naya prompt do, system wahi se aage karega.</p></section>
 <section><h2>Report</h2><div id=out><p>Run dabao, report yahan aayega.</p></div></section>
 <section><h2>Photo</h2><img id=snap></section>
 </main>
@@ -68,7 +68,7 @@ def run_task(task, url, provider_name):
     from .providers.openai_adapter import OpenAIProviderAdapter
 
     providers = {"mock": MockProviderAdapter, "gemini": GeminiProviderAdapter, "openai": OpenAIProviderAdapter}
-    orch = TaskOrchestrator(provider=providers[provider_name](), headless=False)
+    orch = TaskOrchestrator(provider=providers[provider_name](), headless=False, keep_open=True)
     return orch.run(request_text=task, target_url=url)
 
 
