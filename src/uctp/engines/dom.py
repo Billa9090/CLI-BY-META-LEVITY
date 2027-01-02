@@ -27,10 +27,19 @@ class DOMExecutionEngine:
                     locator.click(timeout=5000, force=True)
                 except Exception:
                     # Aakhri raasta: page ke andar se click, ya link par seedha jao
+                    before = page.url
                     try:
                         page.keyboard.press("Enter")
-                        page.wait_for_load_state("domcontentloaded", timeout=8000)
-                        return ActionResult(action="click", success=True, verified=True, detail="Enter dabakar aage badha")
+                        page.wait_for_timeout(3000)
+                        if page.url != before:
+                            return ActionResult(action="click", success=True, verified=True, detail="Enter dabakar aage badha")
+                    except Exception:
+                        pass
+                    try:
+                        page.evaluate("() => { const f=document.querySelector('form'); if(f) f.submit(); }")
+                        page.wait_for_timeout(3000)
+                        if page.url != before:
+                            return ActionResult(action="click", success=True, verified=True, detail="Form bhejkar aage badha")
                     except Exception:
                         pass
                     href = locator.get_attribute("href")
