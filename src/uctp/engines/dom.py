@@ -76,6 +76,12 @@ class DOMExecutionEngine:
                 pass
             return ActionResult(action="click", success=True, verified=True, detail=f"Clicked {selector}")
 
+
+        if action in ("links", "read_links"):
+            items = page.evaluate("""() => Array.from(document.querySelectorAll('a[href]')).map(a => ({text:(a.innerText||'').trim().slice(0,80), href:a.href})).filter(x => x.text && x.href.startsWith('http')).slice(0,60)""")
+            text = "\n".join(f"{x['text']} -> {x['href']}" for x in items)
+            return ActionResult(action="links", success=True, verified=True, detail="Page ke link padh liye", data={"text": text})
+
         if action in ("read", "read_text", "extract"):
             selector = step.get("selector", "body")
             try:
