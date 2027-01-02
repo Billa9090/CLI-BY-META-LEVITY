@@ -91,6 +91,6 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(port=8765):
+def serve(port=8766):
     print(f"Web interface: http://127.0.0.1:{port}")
     HTTPServer(("127.0.0.1", port), Handler).serve_forever()
