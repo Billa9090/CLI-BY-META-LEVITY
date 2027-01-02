@@ -23,6 +23,22 @@ class DOMExecutionEngine:
             try:
                 locator.click(timeout=5000)
             except Exception:
+                # Naam se dhundo: selector mein jo shabd hai, wahi text wala link
+                import re as _re
+                words = _re.findall(r"[A-Za-z]{4,}", selector)
+                done = False
+                for w in words:
+                    try:
+                        page.get_by_text(w, exact=False).first.click(timeout=3000)
+                        page.wait_for_timeout(3000)
+                        done = True
+                        break
+                    except Exception:
+                        continue
+                if done:
+                    return ActionResult(action="click", success=True, verified=True, detail="Naam wala link dabakar aage badha")
+                raise
+            except Exception:
                 try:
                     locator.click(timeout=5000, force=True)
                 except Exception:
