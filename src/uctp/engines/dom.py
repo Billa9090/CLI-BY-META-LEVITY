@@ -23,8 +23,15 @@ class DOMExecutionEngine:
             try:
                 locator.click(timeout=5000)
             except Exception:
-                # Chhupa menu wala link: seedha click karo
-                locator.click(timeout=5000, force=True)
+                try:
+                    locator.click(timeout=5000, force=True)
+                except Exception:
+                    # Aakhri raasta: page ke andar se click, ya link par seedha jao
+                    href = locator.get_attribute("href")
+                    if href:
+                        page.goto(href, wait_until="domcontentloaded", timeout=15000)
+                    else:
+                        locator.evaluate("el => el.click()")
             try:
                 page.wait_for_load_state("domcontentloaded", timeout=5000)
             except Exception:
