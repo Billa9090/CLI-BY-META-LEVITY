@@ -44,7 +44,10 @@ class DOMExecutionEngine:
                 page.wait_for_load_state("networkidle", timeout=5000)
             except Exception:
                 pass
-            text = page.locator(selector).first.inner_text(timeout=5000)
+            try:
+                text = page.locator(selector).first.inner_text(timeout=5000)
+            except Exception:
+                text = page.locator("body").first.inner_text(timeout=5000)
             lines = [line.strip() for line in text.splitlines() if line.strip()]
             return ActionResult(
                 action="read",
@@ -58,7 +61,19 @@ class DOMExecutionEngine:
             selector = step["selector"]
             value = step["value"]
             locator = page.locator(selector).first
-            locator.fill(value)
+            try:
+                locator.fill(value, timeout=5000)
+            except Exception:
+                # Search box kabhi textarea hota hai, kabhi dusra naam
+                for alt in ("textarea[name='q']", "input[type='search']", "input[type='text']", "textarea"):
+                    try:
+                        locator = page.locator(alt).first
+                        locator.fill(value, timeout=3000)
+                        break
+                    except Exception:
+                        continue
+                else:
+                    raise
             actual = locator.input_value()
             verified = actual == value
             return ActionResult(
