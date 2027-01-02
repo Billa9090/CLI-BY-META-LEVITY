@@ -43,7 +43,7 @@ function report(d){
    if(r.data.title) h+='<br><b>Title:</b> '+esc(String(r.data.title).slice(0,120));
    if(r.data.heading) h+='<br><b>Heading:</b> '+esc(r.data.heading);
    if(r.data.url) h+='<br><b>Page:</b> '+esc(String(r.data.url).slice(0,120));
-   if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).split(String.fromCharCode(10)).filter(x=>x.length>3&&x.length<200).slice(0,30).join(' | ');
+   if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).split(String.fromCharCode(10)).filter(x=>x.length>3&&x.length<200).slice(0,20).join(' | ');
    if(r.data.snapshot_path) h+='<br><b>Photo:</b> '+esc(r.data.snapshot_path);
   }
   h+='</div>';

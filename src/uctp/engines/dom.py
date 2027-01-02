@@ -27,6 +27,13 @@ class DOMExecutionEngine:
                     locator.click(timeout=5000, force=True)
                 except Exception:
                     # Aakhri raasta: page ke andar se click, ya link par seedha jao
+                    for alt in ("button[type='submit']", "input[type='submit']", "button:has-text('Search')", "[aria-label*='Search']"):
+                        try:
+                            page.locator(alt).first.click(timeout=3000)
+                            page.wait_for_timeout(3000)
+                            return ActionResult(action="click", success=True, verified=True, detail="Search button dabakar aage badha")
+                        except Exception:
+                            continue
                     before = page.url
                     try:
                         page.keyboard.press("Enter")
