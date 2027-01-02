@@ -64,6 +64,17 @@ async function run(){
 
 
 def run_task(task, url, provider_name):
+    import threading
+    box = {}
+    def work():
+        try:
+            box["result"] = _run_task(task, url, provider_name)
+        except Exception as exc:
+            box["result"] = {"status": "failed", "error": str(exc)}
+    t = threading.Thread(target=work, daemon=True); t.start(); t.join()
+    return box.get("result", {"status": "failed", "error": "no result"})
+
+def _run_task(task, url, provider_name):
     from .orchestrator import TaskOrchestrator
     from .providers.gemini_adapter import GeminiProviderAdapter
     from .providers.mock_adapter import MockProviderAdapter
