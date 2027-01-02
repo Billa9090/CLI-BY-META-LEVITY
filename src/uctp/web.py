@@ -23,8 +23,8 @@ img{max-width:100%;border:1px solid #ddd}
 <section><h2>Kaam</h2>
 <label>Task</label>
 <textarea id=task rows=5>Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else.</textarea>
-<label>URL</label>
-<input id=url value="https://www.wikipedia.org">
+<label>URL (khali chhodo to system khud chune ga)</label>
+<input id=url placeholder="https://... (optional)">
 <label>Provider</label>
 <select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
 <button onclick=run()>Run</button></section>
