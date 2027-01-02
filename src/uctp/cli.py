@@ -1,12 +1,26 @@
 import argparse
 import json
+import os
 from pathlib import Path
 
 from .contract import validate_request
 from .browser import BrowserRuntime
 
 
+def _load_env_file() -> None:
+    env_path = Path(".env")
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+
+
 def main() -> None:
+    _load_env_file()
     parser = argparse.ArgumentParser(prog="uctp")
 
     sub = parser.add_subparsers(
