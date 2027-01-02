@@ -8,7 +8,7 @@ PAGE = """<!doctype html><html><head><meta charset=utf-8>
 <title>CLI By Meta Levity</title></head>
 <body style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6">
 <h1>CLI By Meta Levity</h1>
-<p>Task likho, URL do, provider chuno, Run dabao.</p>
+<p>Task likho, URL do, provider chuno, Run dabao. (naya page)</p>
 <textarea id=task rows=3 style="width:100%">Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else.</textarea><br><br>
 <input id=url style="width:100%" value="https://www.wikipedia.org"><br><br>
 <select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             body = PAGE.encode()
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+            self.send_header("Content-Length", str(len(body))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
         elif path.startswith("/snapshots/"):
             f = Path(path.lstrip("/"))
             if f.exists() and f.suffix == ".png":
