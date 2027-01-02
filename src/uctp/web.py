@@ -33,30 +33,28 @@ img{max-width:100%;border:1px solid #ddd}
 </main>
 <script>
 function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;')}
-function report(d){
- let h='<h3>'+(d.status==='succeeded'?'Kaam ho gaya':'Kaam nahi hua')+'</h3>';
- h+='<p><b>Provider:</b> '+esc(d.provider)+' &nbsp; <b>Step:</b> '+esc(d.steps_executed)+'</p>';
- (d.results||[]).forEach((r,i)=>{
-  h+='<div class="box '+(r.success?'ok':'bad')+'">'+(i+1)+'. '+(r.success?'Ho gaya':'Nahi hua')+' — '+esc(r.action);
-  if(r.detail&&r.detail.length<120) h+='<br>'+esc(r.detail);
-  if(r.data){
-   if(r.data.title) h+='<br><b>Title:</b> '+esc(String(r.data.title).slice(0,120));
-   if(r.data.heading) h+='<br><b>Heading:</b> '+esc(r.data.heading);
-   if(r.data.url) h+='<br><b>Page:</b> '+esc(String(r.data.url).slice(0,120));
-   if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).split(String.fromCharCode(10)).filter(x=>x.length>3&&x.length<200).slice(0,20).join(' | ');
-   if(r.data.snapshot_path) h+='<br><b>Photo:</b> '+esc(r.data.snapshot_path);
-  }
-  h+='</div>';
- });
- if(d.error) h+='<div class="box bad"><b>Galti:</b> '+esc(d.error).slice(0,300)+'</div>';
+function report(d,sec){
+ let ok=(d.results||[]).filter(r=>r.success), bad=(d.results||[]).filter(r=>!r.success);
+ let h='<div class="box '+(d.status==='succeeded'?'ok':'bad')+'"><h3>'+(d.status==='succeeded'?'Kaam ho gaya':'Kaam nahi hua')+'</h3>';
+ h+='<b>Time:</b> '+sec+' second &nbsp; <b>Provider:</b> '+esc(d.provider)+' &nbsp; <b>Step:</b> '+esc(d.steps_executed)+'</div>';
+ h+='<h4>Result</h4>';
+ ok.forEach(r=>{ h+='<div class="box ok">'+esc(r.action)+' — ho gaya';
+  if(r.data&&r.data.title) h+='<br><b>Title:</b> '+esc(String(r.data.title).slice(0,120));
+  if(r.data&&r.data.url) h+='<br><b>Page:</b> '+esc(String(r.data.url).slice(0,120));
+  h+='</div>'; });
+ let texts=(d.results||[]).filter(r=>r.data&&r.data.text&&r.action!=='links');
+ if(texts.length){ h+='<h4>Page par mila</h4><div class="box data">'+esc(texts[texts.length-1].data.text).split(String.fromCharCode(10)).filter(x=>x.length>3&&x.length<160).slice(0,15).join('<br>')+'</div>'; }
+ if(bad.length||d.error){ h+='<h4>Problem</h4>';
+  bad.forEach(r=>{ h+='<div class="box bad">'+esc(r.action)+' — nahi hua</div>'; });
+  if(d.error) h+='<div class="box bad">'+esc(d.error).slice(0,200)+'</div>'; }
  return h;
 }
 async function run(){
  const out=document.getElementById('out'),snap=document.getElementById('snap'),task=document.getElementById('task'),url=document.getElementById('url'),provider=document.getElementById('provider');
- out.innerHTML='<p>Chal raha hai...</p>'; snap.removeAttribute('src');
+ out.innerHTML='<p>Chal raha hai...</p>'; const t0=Date.now(); snap.removeAttribute('src');
  const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({task:task.value,url:url.value,provider:provider.value})});
- const d=await r.json(); out.innerHTML=report(d);
+ const d=await r.json(); out.innerHTML=report(d,Math.round((Date.now()-t0)/1000));
  const s=(d.results||[]).find(x=>x.data&&x.data.snapshot_path);
  if(s) snap.src='/'+s.data.snapshot_path.split(String.fromCharCode(92)).join('/');
 }
