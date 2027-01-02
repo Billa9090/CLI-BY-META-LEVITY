@@ -12,7 +12,7 @@ header{padding:14px 20px;background:#fff;border-bottom:1px solid #ddd}
 header h1{margin:0;font-size:22px}
 main{display:grid;grid-template-columns:320px 1fr 1fr;gap:16px;padding:16px;align-items:start}
 section{overflow-wrap:anywhere;word-break:break-word;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;min-height:200px}
-section h2{margin-top:0;font-size:17px}
+section h2{margin-top:0;font-size:17px}.box{border:1px solid #ddd;border-radius:8px;padding:10px;margin:10px 0}.ok{background:#eef9ee}.bad{background:#fdeeee}.data{background:#f4f7ff;white-space:pre-wrap}
 textarea,input,select{width:100%;margin:6px 0 14px;padding:8px}
 button{width:100%;padding:10px;font-size:16px;cursor:pointer}
 img{max-width:100%;border:1px solid #ddd}
@@ -37,7 +37,7 @@ function report(d){
  let h='<h3>'+(d.status==='succeeded'?'Kaam ho gaya':'Kaam nahi hua')+'</h3>';
  h+='<p><b>Provider:</b> '+esc(d.provider)+' &nbsp; <b>Step:</b> '+esc(d.steps_executed)+'</p>';
  (d.results||[]).forEach((r,i)=>{
-  h+='<p>'+(i+1)+'. '+(r.success?'Ho gaya':'Nahi hua')+' — '+esc(r.action);
+  h+='<div class="box '+(r.success?'ok':'bad')+'">'+(i+1)+'. '+(r.success?'Ho gaya':'Nahi hua')+' — '+esc(r.action);
   if(r.detail&&r.detail.length<120) h+='<br>'+esc(r.detail);
   if(r.data){
    if(r.data.title) h+='<br><b>Title:</b> '+esc(String(r.data.title).slice(0,120));
@@ -46,9 +46,9 @@ function report(d){
    if(r.data.text) h+='<br><b>Data:</b><br>'+esc(r.data.text).split(String.fromCharCode(10)).filter(x=>x.length>3&&x.length<200).slice(0,30).join(' | ');
    if(r.data.snapshot_path) h+='<br><b>Photo:</b> '+esc(r.data.snapshot_path);
   }
-  h+='</p>';
+  h+='</div>';
  });
- if(d.error) h+='<p><b>Galti:</b> '+esc(d.error).slice(0,300)+'</p>';
+ if(d.error) h+='<div class="box bad"><b>Galti:</b> '+esc(d.error).slice(0,300)+'</div>';
  return h;
 }
 async function run(){
