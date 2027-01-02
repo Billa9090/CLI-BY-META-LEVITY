@@ -42,7 +42,7 @@ def main() -> None:
     approve_cmd.add_argument("--provider", default="mock", choices=["mock", "gemini", "openai"])
 
     serve_cmd = sub.add_parser("serve", help="Start local web interface")
-    serve_cmd.add_argument("--port", type=int, default=8765)
+    serve_cmd.add_argument("--port", type=int, default=8766)
 
     args = parser.parse_args()
 
