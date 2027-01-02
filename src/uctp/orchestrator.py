@@ -153,7 +153,7 @@ class TaskOrchestrator:
                         # Asal link dekh kar dobara plan banao, andaza nahi
                         try:
                             seen = (result.data or {}).get("text", "")
-                            new_plan = self.provider.plan_task(request_text=request_text + "\nPage par asal link ye hain, inmein se sahi link par navigate karo, naya link mat banao:\n" + seen[:4000], target_url=page.url)
+                            new_plan = self.provider.plan_task(request_text=request_text + "\nPage par asal link ye hain, inmein se kaam se milta link chuno, jaise land record ke liye Citizen Login, aur usi link par navigate karo, naya link mat banao:\n" + seen[:4000], target_url=page.url)
                             rest = [x for x in new_plan.steps if x.get("action") not in ("links",)]
                             if rest:
                                 steps = steps[:i] + rest
