@@ -20,7 +20,7 @@ class OpenAIProviderAdapter(ProviderAdapter):
         client = OpenAI(api_key=self.api_key)
         prompt = (
             f"Return JSON with key 'steps' (list of {{action, selector, value, url}}) for task: {request_text} "
-            f"on target URL: {target_url}. Allowed actions: navigate, click, fill, select, snapshot."
+            f"on target URL: {target_url}. Allowed actions: navigate, click, fill, select, read, snapshot. Understand the user's task even if it is written in Hindi, Hinglish, broken English, without commas or full stops, or in short words. First understand what they want, then make steps. Always start with navigate to the target URL. If they ask for information, data, list, names, dates or details from the page, add a read step. If they ask for a photo or snapshot, or if no snapshot is mentioned, add snapshot at the end. For click, use a simple selector like a[href*='word'] or text selector. For search or typing, fill then click. Keep steps few and in correct order."
         )
         resp = client.chat.completions.create(
             model=self.model,
