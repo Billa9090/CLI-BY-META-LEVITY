@@ -5,20 +5,36 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 PAGE = """<!doctype html><html><head><meta charset=utf-8>
-<title>CLI By Meta Levity</title></head>
-<body style="font-family:sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.6">
-<h1>CLI By Meta Levity</h1>
-<p>Task likho, URL do, provider chuno, Run dabao. (naya page)</p>
-<textarea id=task rows=3 style="width:100%">Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else.</textarea><br><br>
-<input id=url style="width:100%" value="https://www.wikipedia.org"><br><br>
+<title>CLI By Meta Levity</title>
+<style>
+*{box-sizing:border-box}body{font-family:sans-serif;margin:0;line-height:1.6;background:#f6f6f6}
+header{padding:14px 20px;background:#fff;border-bottom:1px solid #ddd}
+header h1{margin:0;font-size:22px}
+main{display:grid;grid-template-columns:320px 1fr 1fr;gap:16px;padding:16px;align-items:start}
+section{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;min-height:200px}
+section h2{margin-top:0;font-size:17px}
+textarea,input,select{width:100%;margin:6px 0 14px;padding:8px}
+button{width:100%;padding:10px;font-size:16px;cursor:pointer}
+img{max-width:100%;border:1px solid #ddd}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>CLI By Meta Levity</h1></header>
+<main>
+<section><h2>Kaam</h2>
+<label>Task</label>
+<textarea id=task rows=5>Open Wikipedia, read the page title and first heading, take a snapshot, and report the title, heading, and snapshot path. Do not click anything else.</textarea>
+<label>URL</label>
+<input id=url value="https://www.wikipedia.org">
+<label>Provider</label>
 <select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
-<button onclick=run()>Run</button>
-<div id=out style="margin-top:24px"></div>
-<img id=snap style="max-width:100%;margin-top:16px;border:1px solid #ddd">
+<button onclick=run()>Run</button></section>
+<section><h2>Report</h2><div id=out><p>Run dabao, report yahan aayega.</p></div></section>
+<section><h2>Photo</h2><img id=snap></section>
+</main>
 <script>
 function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;')}
 function report(d){
- let h='<h2>'+(d.status==='succeeded'?'Kaam ho gaya':'Kaam nahi hua')+'</h2>';
+ let h='<h3>'+(d.status==='succeeded'?'Kaam ho gaya':'Kaam nahi hua')+'</h3>';
  h+='<p><b>Provider:</b> '+esc(d.provider)+' &nbsp; <b>Step:</b> '+esc(d.steps_executed)+'</p>';
  (d.results||[]).forEach((r,i)=>{
   h+='<p>'+(i+1)+'. '+(r.success?'Ho gaya':'Nahi hua')+' — '+esc(r.action);
