@@ -134,7 +134,10 @@ class TaskOrchestrator:
         try:
             context = self.runtime.new_context(browser)
             page = self.runtime.new_page(context)
-            for step in plan.steps:
+            steps = list(plan.steps)
+            i = 0
+            while i < len(steps):
+                step = steps[i]; i += 1
                 action = step.get("action", "")
                 if action == "navigate":
                     self.runtime.navigate(page, step["url"])
@@ -144,7 +147,18 @@ class TaskOrchestrator:
                 elif action == "screenshot":
                     results.append(self._execute_with_retry(self.visual_engine, page, step))
                 else:
-                    results.append(self._execute_with_retry(self.dom_engine, page, step))
+                    result = self._execute_with_retry(self.dom_engine, page, step)
+                    results.append(result)
+                    if step.get("action") == "links" and result.success:
+                        # Asal link dekh kar dobara plan banao, andaza nahi
+                        try:
+                            seen = (result.data or {}).get("text", "")
+                            new_plan = self.provider.plan_task(request_text=request_text + "\nPage par asal link ye hain, inmein se sahi link par navigate karo, naya link mat banao:\n" + seen[:4000], target_url=page.url)
+                            rest = [x for x in new_plan.steps if x.get("action") not in ("links",)]
+                            if rest:
+                                steps = steps[:i] + rest
+                        except Exception:
+                            pass
         finally:
             self.runtime.close(manager, browser, context)
 
