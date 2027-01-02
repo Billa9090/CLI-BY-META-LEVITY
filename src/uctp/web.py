@@ -68,7 +68,7 @@ def run_task(task, url, provider_name):
     from .providers.openai_adapter import OpenAIProviderAdapter
 
     providers = {"mock": MockProviderAdapter, "gemini": GeminiProviderAdapter, "openai": OpenAIProviderAdapter}
-    orch = TaskOrchestrator(provider=providers[provider_name](), headless=True)
+    orch = TaskOrchestrator(provider=providers[provider_name](), headless=False)
     return orch.run(request_text=task, target_url=url)
 
 
