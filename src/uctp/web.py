@@ -36,6 +36,7 @@ function report(d){
  return h;
 }
 async function run(){
+ const out=document.getElementById('out'),snap=document.getElementById('snap'),task=document.getElementById('task'),url=document.getElementById('url'),provider=document.getElementById('provider');
  out.innerHTML='<p>Chal raha hai...</p>'; snap.removeAttribute('src');
  const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({task:task.value,url:url.value,provider:provider.value})});
