@@ -27,7 +27,7 @@ img{max-width:100%;border:1px solid #ddd}
 <input id=url placeholder="https://... (optional)">
 <label>Provider</label>
 <select id=provider><option>gemini</option><option>mock</option><option>openai</option></select>
-<button onclick=run()>Run</button><p>Browser khula rahega. Tum usi window mein kaam kar sakte ho, fir naya prompt do, system wahi se aage karega.</p></section>
+<button onclick=run()>Run</button><button onclick=takeover()>Take Over (main kaam karunga)</button><button onclick=handover()>Hand Over (system kaam kare)</button><p id=mode>Mode: System</p><p>Browser khula rahega. Tum usi window mein kaam kar sakte ho, fir naya prompt do, system wahi se aage karega.</p></section>
 <section><h2>Report</h2><div id=out><p>Run dabao, report yahan aayega.</p></div></section>
 <section><h2>Photo</h2><img id=snap></section>
 </main>
@@ -49,6 +49,8 @@ function report(d,sec){
   if(d.error) h+='<div class="box bad">'+esc(d.error).slice(0,200)+'</div>'; }
  return h;
 }
+function takeover(){document.getElementById('mode').textContent='Mode: Tum kaam kar rahe ho, browser khula hai';}
+function handover(){document.getElementById('mode').textContent='Mode: System, naya prompt do aur Run dabao';}
 async function run(){
  const out=document.getElementById('out'),snap=document.getElementById('snap'),task=document.getElementById('task'),url=document.getElementById('url'),provider=document.getElementById('provider');
  out.innerHTML='<p>Chal raha hai...</p>'; const t0=Date.now(); snap.removeAttribute('src');
